@@ -36,32 +36,35 @@
                 <input id="routeColorCode" class="color-code-input" type="text" value="#f86b00" maxlength="7" inputmode="text" spellcheck="false" aria-label="路線カラーコード">
               </span>
             </label>
-            <label>
-              <span>ナンバリングカラー</span>
-              <span class="color-control">
-                <input id="numberColor" type="color" value="#f00046" aria-label="ナンバリングカラーを選択">
-                <input id="numberColorCode" class="color-code-input" type="text" value="#f00046" maxlength="7" inputmode="text" spellcheck="false" aria-label="ナンバリングカラーコード">
-              </span>
-            </label>
           </fieldset>
 
-          <fieldset>
-            <legend>ナンバリング</legend>
-            <label>
-              <span>形状</span>
-              <select id="numberShape">
-                <option value="square" selected>角丸四角</option>
-                <option value="circle">円</option>
-              </select>
-            </label>
-            <label>
-              <span>路線記号</span>
-              <input id="lineCode" type="text" value="B" maxlength="3">
-            </label>
-            <label>
-              <span>駅番号</span>
-              <input id="stationNumber" type="text" value="01" maxlength="4">
-            </label>
+          <fieldset class="number-settings">
+            <legend>ナンバリング（上から左→右の順）</legend>
+            <div id="numberList"></div>
+            <template id="numberTemplate">
+              <div class="number-card" role="group">
+                <div class="number-header">
+                  <strong></strong>
+                  <button type="button" data-action="up" aria-label="上へ移動">↑</button>
+                  <button type="button" data-action="down" aria-label="下へ移動">↓</button>
+                  <button type="button" data-action="remove">削除</button>
+                </div>
+                <label>路線記号<input name="lineCode" value="B" maxlength="3"></label>
+                <label>駅番号<input name="stationNumber" value="01" maxlength="4"></label>
+                <label>形状
+                  <select name="numberShape">
+                    <option value="square">角丸四角</option>
+                    <option value="circle">円</option>
+                  </select>
+                </label>
+                <div class="color-control">
+                  <span>カラー</span>
+                  <input type="color" value="#f00046" aria-label="ナンバリングカラーを選択">
+                  <input class="color-code-input" value="#f00046" maxlength="7" spellcheck="false" aria-label="ナンバリングカラーコード">
+                </div>
+              </div>
+            </template>
+            <button id="addNumber" type="button">＋ ナンバリングを追加</button>
           </fieldset>
 
           <fieldset>

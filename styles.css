@@ -338,6 +338,86 @@ input[type="color"] {
   text-transform: lowercase;
 }
 
+.number-settings {
+  min-width: 0;
+}
+
+#numberList {
+  display: grid;
+  gap: 12px;
+}
+
+.number-card {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.number-header {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.number-header strong {
+  margin-right: auto;
+  border-left: 4px solid var(--number);
+  padding-left: 8px;
+  font-size: 14px;
+}
+
+.number-card label,
+.number-card .color-control {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  color: #28313b;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.number-card .color-control {
+  grid-template-columns: 32px minmax(0, 1fr);
+}
+
+.number-card .color-control span {
+  grid-column: 1 / -1;
+}
+
+.number-card input,
+.number-card select {
+  min-width: 0;
+  padding-inline: 4px;
+}
+
+.number-settings button {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 9px;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.number-settings button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.number-settings button:enabled:hover {
+  border-color: var(--focus);
+}
+
+#addNumber {
+  border-style: dashed;
+  padding: 10px;
+  font-weight: 700;
+}
+
 input:focus-visible,
 select:focus-visible,
 button:focus-visible {
@@ -345,6 +425,12 @@ button:focus-visible {
   outline: 3px solid color-mix(in srgb, var(--focus) 28%, transparent);
   outline-offset: 2px;
   border-color: var(--focus);
+}
+
+@media (min-width: 901px) {
+  .panel {
+    max-height: calc(100vh - 48px);
+  }
 }
 
 @media (max-width: 900px) {
