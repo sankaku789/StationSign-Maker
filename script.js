@@ -1,6 +1,7 @@
 // 駅名標キャンバスの固定サイズを定義します。
 const SIGN_WIDTH = 801;
 const SIGN_HEIGHT = 258;
+const UPPER_HEIGHT = 196;
 
 // フォームとプレビューで共有する初期表示データです。
 const state = {
@@ -212,13 +213,23 @@ function drawNumberMarks(ctx, nameWidth) {
   const right = cards.length === 1 ? 197.5 : (SIGN_WIDTH - nameWidth) / 2 - 16;
   const markSize = 100;
   const gap = 10;
-  const width = cards.length * markSize + (cards.length - 1) * gap;
-  const scale = Math.min(1, (right - 16) / width);
-  const firstCenter = right - (width - markSize / 2) * scale;
+  const rows = cards.length >= 4 ? 2 : 1;
+  const columns = Math.ceil(cards.length / rows);
+  const pitch = markSize + gap;
+  const width = columns * pitch - gap;
+  const height = rows * pitch - gap;
+  const scale = Math.min(1, (right - 16) / width, (UPPER_HEIGHT - 2 * gap) / height);
+  const centerY = rows === 1 ? 87.5 : UPPER_HEIGHT / 2;
 
   cards.forEach((card, index) => {
+    // 奇数で下段が1個少ない場合も、駅名側の端をそろえます。
+    const row = Math.floor(index / columns);
+    const rowEnd = Math.min((row + 1) * columns, cards.length);
+    const fromRight = rowEnd - 1 - index;
+    const x = right - (markSize / 2 + fromRight * pitch) * scale;
+    const y = centerY + (row - (rows - 1) / 2) * pitch * scale;
     ctx.save();
-    ctx.translate(firstCenter + index * (markSize + gap) * scale, 87.5);
+    ctx.translate(x, y);
     ctx.scale(scale, scale);
     drawNumberMark(ctx, card);
     ctx.restore();
@@ -244,7 +255,7 @@ function drawUpperStationName(ctx) {
 
 function drawNextStations(ctx) {
   ctx.fillStyle = state.routeColor;
-  ctx.fillRect(0, 196, SIGN_WIDTH, 62);
+  ctx.fillRect(0, UPPER_HEIGHT, SIGN_WIDTH, SIGN_HEIGHT - UPPER_HEIGHT);
 
   const leftCenterX = 123;
   const rightCenterX = 689;
