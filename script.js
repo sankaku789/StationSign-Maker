@@ -217,8 +217,8 @@ function drawNumberMarks(ctx, nameWidth) {
   const columns = Math.ceil(cards.length / rows);
   const pitch = markSize + gap;
   const width = columns * pitch - gap;
-  const height = rows * pitch - gap;
-  const scale = Math.min(1, (right - 16) / width, (UPPER_HEIGHT - 2 * gap) / height);
+  const maxMarkSize = rows === 2 ? 70 : markSize;
+  const scale = Math.min(maxMarkSize / markSize, (right - 16) / width);
   const centerY = rows === 1 ? 87.5 : UPPER_HEIGHT / 2;
 
   cards.forEach((card, index) => {
