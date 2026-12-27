@@ -1,14 +1,11 @@
 // 駅名標キャンバスの固定サイズを定義します。
 const SIGN_WIDTH = 801;
 const SIGN_HEIGHT = 258;
+const UPPER_HEIGHT = 196;
 
 // フォームとプレビューで共有する初期表示データです。
 const state = {
   routeColor: "#f86b00",
-  numberColor: "#f00046",
-  numberShape: "square",
-  lineCode: "B",
-  stationNumber: "01",
   stationJa: "さつたば",
   stationKana: "さつたば",
   stationEn: "Satutaba",
@@ -22,10 +19,10 @@ const state = {
 const fields = Object.fromEntries(
   Object.keys(state).map((key) => [key, document.getElementById(key)]),
 );
-const colorCodeFields = {
-  routeColor: document.getElementById("routeColorCode"),
-  numberColor: document.getElementById("numberColorCode"),
-};
+const controls = document.querySelector(".controls");
+const numberList = document.getElementById("numberList");
+const numberTemplate = document.getElementById("numberTemplate");
+const addNumber = document.getElementById("addNumber");
 
 // プレビュー描画とPNG出力に使う主要なDOMを取得します。
 const previewCanvas = document.getElementById("previewCanvas");
@@ -59,32 +56,62 @@ function syncState() {
     state[key] = input.value;
   }
 
-  // カラーピッカーの値をテキスト入力欄にも同期します。
-  for (const [key, input] of Object.entries(colorCodeFields)) {
-    input.value = fields[key].value;
-  }
-
-  // 入力値の変更後、Canvasプレビューを描き直します。
   drawSign(previewCanvas);
 }
 
-function syncColorCode(key) {
-  // テキスト欄のカラーコードを検証し、正規化した値を取得します。
-  const input = colorCodeFields[key];
-  const normalizedColor = normalizeColorCode(input.value);
+function syncColor(control) {
+  const picker = control.querySelector('input[type="color"]');
+  const code = control.querySelector(".color-code-input");
+  picker.addEventListener("input", () => {
+    code.value = picker.value;
+  });
+  code.addEventListener("input", () => {
+    const color = normalizeColorCode(code.value);
+    code.setCustomValidity(color ? "" : "カラーコードは #RGB または #RRGGBB で入力してください");
+    if (color) picker.value = color;
+  });
+  code.addEventListener("blur", () => {
+    code.value = picker.value;
+    code.setCustomValidity("");
+  });
+}
 
-  // 不正なカラーコードはブラウザ標準の入力エラーとして表示します。
-  if (!normalizedColor) {
-    input.setCustomValidity("カラーコードは #RGB または #RRGGBB で入力してください");
-    return;
-  }
-
-  // 正しいカラーコードをカラーピッカーとテキスト欄の両方に反映します。
-  input.setCustomValidity("");
-  fields[key].value = normalizedColor;
-  input.value = normalizedColor;
+function updateNumberList() {
+  const cards = Array.from(numberList.children);
+  cards.forEach((card, index) => {
+    const title = `ナンバリング ${index + 1}`;
+    card.querySelector("strong").textContent = title;
+    card.setAttribute("aria-label", title);
+    card.querySelector('[data-action="up"]').disabled = index === 0;
+    card.querySelector('[data-action="down"]').disabled = index === cards.length - 1;
+    card.querySelector('[data-action="remove"]').disabled = cards.length === 1;
+  });
   syncState();
 }
+
+function appendNumber() {
+  const card = numberTemplate.content.firstElementChild.cloneNode(true);
+  syncColor(card.querySelector(".color-control"));
+  numberList.append(card);
+  updateNumberList();
+  return card;
+}
+
+numberList.addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  if (!button) return;
+
+  const card = button.closest(".number-card");
+  const action = button.dataset.action;
+  if (action === "up") {
+    card.previousElementSibling.before(card);
+  } else if (action === "down") {
+    card.nextElementSibling.after(card);
+  } else if (action === "remove") {
+    card.remove();
+  }
+  updateNumberList();
+});
 
 function setCanvasFont(ctx, size, weight = 700) {
   // Canvas上の文字をアプリ全体と同じ日本語フォントにそろえます。
@@ -140,78 +167,95 @@ function roundedRect(ctx, x, y, width, height, radius) {
   ctx.closePath();
 }
 
-function numberMarkPath(ctx) {
-  // 選択された形状に応じて、駅ナンバリング枠のパスを作ります。
-  if (state.numberShape === "circle") {
+function numberMarkPath(ctx, shape) {
+  if (shape === "circle") {
     ctx.beginPath();
-    ctx.arc(147.5, 87.5, 47.5, 0, Math.PI * 2);
+    ctx.arc(0, 0, 47.5, 0, Math.PI * 2);
     ctx.closePath();
     return;
   }
-
-  roundedRect(ctx, 100, 40, 95, 95, 8);
+  roundedRect(ctx, -47.5, -47.5, 95, 95, 8);
 }
 
-function drawNumberMark(ctx) {
-  // ナンバリング枠の白背景と色付きの外枠を描画します。
-  numberMarkPath(ctx);
+function drawNumberMark(ctx, card) {
+  const color = card.querySelector('input[type="color"]').value;
+  const lineCode = card.querySelector('[name="lineCode"]').value;
+  const stationNumber = card.querySelector('[name="stationNumber"]').value;
+  card.style.setProperty("--number", color);
+
+  numberMarkPath(ctx, card.querySelector("select").value);
   ctx.fillStyle = "#ffffff";
   ctx.fill();
   ctx.lineWidth = 5;
-  ctx.strokeStyle = state.numberColor;
+  ctx.strokeStyle = color;
   ctx.stroke();
-
-  // 枠内だけに路線記号の帯を塗れるよう、パスでクリップします。
-  ctx.save();
-  numberMarkPath(ctx);
   ctx.clip();
-  ctx.fillStyle = state.numberColor;
-  ctx.fillRect(100, 40, 95, 43);
-  drawText(ctx, state.lineCode, 147.5, 61, {
-    size: fitCanvasText(ctx, state.lineCode, 80, 43, 22, 800),
+  ctx.fillStyle = color;
+  ctx.fillRect(-47.5, -47.5, 95, 43);
+  drawText(ctx, lineCode, 0, -26.5, {
+    size: fitCanvasText(ctx, lineCode, 80, 43, 22, 800),
     weight: 800,
     align: "center",
     baseline: "middle",
     color: "#ffffff",
   });
-  drawText(ctx, state.stationNumber, 147.5, 110, {
-    size: fitCanvasText(ctx, state.stationNumber, 82, 47, 24, 800),
+  drawText(ctx, stationNumber, 0, 22.5, {
+    size: fitCanvasText(ctx, stationNumber, 82, 47, 24, 800),
     weight: 800,
     align: "center",
     baseline: "middle",
   });
-  ctx.restore();
+}
+
+function drawNumberMarks(ctx, nameWidth) {
+  const cards = Array.from(numberList.children);
+  // 1件は従来の中心座標を維持。複数は駅名の左端から16px離して右揃えにします。
+  const right = cards.length === 1 ? 197.5 : (SIGN_WIDTH - nameWidth) / 2 - 16;
+  const markSize = 100;
+  const gap = 10;
+  const rows = cards.length >= 4 ? 2 : 1;
+  const columns = Math.ceil(cards.length / rows);
+  const pitch = markSize + gap;
+  const width = columns * pitch - gap;
+  const maxMarkSize = rows === 2 ? 70 : markSize;
+  const scale = Math.min(maxMarkSize / markSize, (right - 16) / width);
+  const centerY = rows === 1 ? 87.5 : UPPER_HEIGHT / 2;
+
+  cards.forEach((card, index) => {
+    // 奇数で下段が1個少ない場合も、駅名側の端をそろえます。
+    const row = Math.floor(index / columns);
+    const rowEnd = Math.min((row + 1) * columns, cards.length);
+    const fromRight = rowEnd - 1 - index;
+    const x = right - (markSize / 2 + fromRight * pitch) * scale;
+    const y = centerY + (row - (rows - 1) / 2) * pitch * scale;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    drawNumberMark(ctx, card);
+    ctx.restore();
+  });
 }
 
 function drawUpperStationName(ctx) {
   const centerX = 400.5;
   const maxWidth = 372;
 
-  drawText(ctx, state.stationJa, centerX, 126, {
-    size: fitCanvasText(ctx, state.stationJa, maxWidth, 92, 22, 900),
-    weight: 900,
-    align: "center",
-    baseline: "bottom",
-  });
+  let nameWidth = 0;
+  function drawLine(text, y, maxSize, minSize, weight, baseline) {
+    const size = fitCanvasText(ctx, text, maxWidth, maxSize, minSize, weight);
+    nameWidth = Math.max(nameWidth, Math.min(maxWidth, ctx.measureText(text).width));
+    drawText(ctx, text, centerX, y, { size, weight, align: "center", baseline, maxWidth });
+  }
 
-  drawText(ctx, state.stationKana, centerX, 134, {
-    size: fitCanvasText(ctx, state.stationKana, maxWidth, 24, 12, 700),
-    weight: 700,
-    align: "center",
-    baseline: "top",
-  });
-
-  drawText(ctx, state.stationEn, centerX, 164, {
-    size: fitCanvasText(ctx, state.stationEn, maxWidth, 28, 12, 500),
-    weight: 500,
-    align: "center",
-    baseline: "top",
-  });
+  drawLine(state.stationJa, 126, 92, 22, 900, "bottom");
+  drawLine(state.stationKana, 134, 24, 12, 700, "top");
+  drawLine(state.stationEn, 164, 28, 12, 500, "top");
+  return nameWidth;
 }
 
 function drawNextStations(ctx) {
   ctx.fillStyle = state.routeColor;
-  ctx.fillRect(0, 196, SIGN_WIDTH, 62);
+  ctx.fillRect(0, UPPER_HEIGHT, SIGN_WIDTH, SIGN_HEIGHT - UPPER_HEIGHT);
 
   const leftCenterX = 123;
   const rightCenterX = 689;
@@ -265,9 +309,8 @@ function drawSign(canvas) {
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, SIGN_WIDTH, SIGN_HEIGHT);
 
-  // ナンバリング、駅名、隣駅表示を順番に重ねます。
-  drawNumberMark(ctx);
-  drawUpperStationName(ctx);
+  const nameWidth = drawUpperStationName(ctx);
+  drawNumberMarks(ctx, nameWidth);
   drawNextStations(ctx);
 }
 
@@ -282,20 +325,12 @@ function downloadPng() {
   link.click();
 }
 
-// 通常入力は変更のたびにstateとCanvasへ反映します。
-for (const input of Object.values(fields)) {
-  input.addEventListener("input", syncState);
-}
-
-// カラーコード入力は検証しながら、対応するカラーピッカーへ同期します。
-for (const [key, input] of Object.entries(colorCodeFields)) {
-  input.addEventListener("input", () => syncColorCode(key));
-  input.addEventListener("blur", () => {
-    // フォーカスが外れたら有効なカラー値へ戻し、エラー表示を解除します。
-    input.value = fields[key].value;
-    input.setCustomValidity("");
-  });
-}
+syncColor(controls.querySelector(".color-control"));
+controls.addEventListener("input", syncState);
+addNumber.addEventListener("click", () => {
+  appendNumber().querySelector('[name="lineCode"]').select();
+});
+appendNumber();
 
 // ボタン操作とフォント読み込み完了時の初期描画を設定します。
 downloadButton.addEventListener("click", downloadPng);
